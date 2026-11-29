@@ -1,0 +1,14 @@
+{
+  "name": "node-express-placement-kit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Node.js & Express placement kit: notes, MCQs, interview questions, Google sign-in for students and an admin progress dashboard.",
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "@upstash/redis": "1.34.3",
+    "jose": "5.9.6"
+  }
+}

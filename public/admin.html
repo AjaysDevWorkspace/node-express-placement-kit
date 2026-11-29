@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mentor Dashboard · Node &amp; Express Kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem('nek_theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<style>
+/*
+VOICE: a mentor's register — calm, factual, quick to scan.
+IDEA: a class attendance register crossed with a scoreboard: one row per student, one column per topic.
+PICTURE: the student × topic heatmap is the hero; KPIs and the at-risk list sit above it.
+COLOUR and TYPE: same Node green as the student site, coral for students who need attention. Space Grotesk + Inter.
+LAYOUT: KPI row, filters, student table, heatmap, topics to reteach.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f6f1,#0c120f);--panel:light-dark(#fff,#131c17);--panel2:light-dark(#eaf1e6,#18241d);
+--ink:light-dark(#10201a,#e6efe9);--muted:light-dark(#566a5f,#9bb0a3);--line:light-dark(#dbe4d6,#24332a);
+--green:light-dark(#2e7d32,#78d169);--green-ink:light-dark(#fff,#0c120f);--green-soft:light-dark(#e1f0dc,#183020);
+--coral:light-dark(#d9452b,#ff8a6e);--coral-soft:light-dark(#fde9e4,#3a1f19);--gold:light-dark(#9a6b00,#f1c453);--gold-soft:light-dark(#fff3cf,#33290f);
+--h0:light-dark(#edf1ea,#1a241e);--h1:light-dark(#f6c9bd,#5a2a20);--h2:light-dark(#f3dd9a,#5a4a1a);--h3:light-dark(#a9d79c,#2f6a2a);--h4:light-dark(#4e9d45,#62b955)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.kpi .v{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.01em}
+h1{font-size:clamp(26px,3.4vw,38px);line-height:1.08;margin:0 0 6px;text-wrap:balance}
+h2{font-size:20px;margin:0 0 12px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.ico{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px;border-radius:6px}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px max(2vw,14px);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font:700 17px "Space Grotesk",sans-serif;color:var(--ink);text-decoration:none}
+.sp{flex:1}
+.iconbtn{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:9px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:600;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--green)}
+.btn.pri{background:var(--green);border-color:var(--green);color:var(--green-ink)}
+.btn.danger{border-color:var(--coral);color:var(--coral)}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,36px) max(3vw,14px) 80px}
+.muted{color:var(--muted)}
+.note{font-size:13px;color:var(--muted)}
+.banner{padding:12px 14px;border-radius:12px;background:var(--gold-soft);border:1px solid color-mix(in srgb,var(--gold) 30%,transparent);margin:0 0 18px;font-size:14px}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));margin:18px 0 22px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi .k{font-size:13px;color:var(--muted)}
+.kpi .v{font-size:clamp(26px,3vw,34px);font-weight:700;line-height:1.1;margin-top:4px}
+.kpi .v small{font-size:15px;color:var(--muted);font-weight:500}
+.kpi.alert{border-color:color-mix(in srgb,var(--coral) 45%,transparent);background:var(--coral-soft)}
+.kpi.alert .v{color:var(--coral)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:22px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.controls input,.controls select{min-height:44px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+.controls input{flex:1 1 220px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:10px 12px;text-align:left;border-top:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+th{font-size:12.5px;color:var(--muted);font-weight:600;background:var(--panel2);position:relative}
+th button{border:0;background:none;padding:0;font-weight:600;color:inherit}
+th button[aria-sort=ascending]::after{content:" ▲"}th button[aria-sort=descending]::after{content:" ▼"}
+td.num,th.num{text-align:right}
+.stu{display:flex;align-items:center;gap:10px}
+.stu img,.stu .av{width:32px;height:32px;border-radius:50%;flex:none;object-fit:cover;background:var(--green-soft);display:grid;place-items:center;font-weight:700;color:var(--green)}
+.stu b{display:block;font-weight:600}
+.stu span{font-size:12.5px;color:var(--muted)}
+.bar{display:flex;align-items:center;gap:8px;min-width:130px}
+.bar .t{flex:1;height:8px;border-radius:8px;background:var(--line);overflow:hidden}
+.bar .t i{display:block;height:100%;border-radius:8px;background:var(--green)}
+.bar .t i.low{background:var(--coral)}.bar .t i.mid{background:var(--gold)}
+.flag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--coral-soft);color:var(--coral);margin-left:6px}
+.link{border:0;background:none;color:var(--green);font-weight:600;text-decoration:underline;padding:8px 4px}
+.heat{overflow:auto;max-height:640px;border:1px solid var(--line);border-radius:12px}
+.heat table{width:auto}
+.heat th,.heat td{padding:0;border:0}
+.heat thead th{position:sticky;top:0;z-index:2;background:var(--panel);height:120px;vertical-align:bottom}
+.heat thead th .vt{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11.5px;padding:6px 2px;white-space:nowrap;max-height:116px;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-weight:500}
+.heat tbody th{position:sticky;left:0;z-index:1;background:var(--panel);padding:2px 10px 2px 8px;font-size:13px;color:var(--ink);font-weight:500;max-width:180px;overflow:hidden;text-overflow:ellipsis;border-right:1px solid var(--line)}
+.heat thead th:first-child{left:0;z-index:3}
+.heat td div{width:22px;height:22px;margin:2px;border-radius:5px;background:var(--h0);position:relative}
+.heat td div.s1{background:var(--h1)}.heat td div.s2{background:var(--h2)}.heat td div.s3{background:var(--h3)}.heat td div.s4{background:var(--h4)}
+.heat td div.d::after{content:"";position:absolute;right:3px;bottom:3px;width:5px;height:5px;border-radius:50%;background:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:13px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+.two{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.rt td{white-space:normal}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);padding:0;width:min(760px,94vw);max-height:88vh}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+.dlg-h{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+.dlg-b{padding:16px 18px;overflow:auto}
+.center{min-height:70vh;display:grid;place-items:center;text-align:center}
+.gbtn{display:inline-flex;align-items:center;gap:10px;padding:12px 20px;border-radius:12px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;font-weight:600;text-decoration:none;min-height:48px}
+.empty{padding:26px;text-align:center;color:var(--muted)}
+@media (max-width:700px){
+  .stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-top:1px solid var(--line)}
+  .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;white-space:normal;text-align:start}
+  .stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:var(--muted);font-size:13px}
+  .stack td.num{text-align:start}
+}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="/admin"><svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 36 11v18L20 38 4 29V11z" fill="var(--green)"/><path d="M13 25V15l7 4 7-4v10" fill="none" stroke="var(--green-ink)" stroke-width="2.6" stroke-linejoin="round"/><circle cx="20" cy="27" r="2.4" fill="var(--green-ink)"/></svg>Mentor dashboard</a><span class="sp"></span><span class="note" id="who"></span><button class="iconbtn" id="themeBtn"></button></header>
+<div class="wrap" id="root"><div class="empty">Loading…</div></div>
+<dialog id="dlg" aria-labelledby="dlgTitle"><div class="dlg-h"><h2 id="dlgTitle" style="margin:0"></h2><button class="iconbtn" id="dlgClose" aria-label="Close"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="dlg-b" id="dlgBody"></div></dialog>
+<script src="content.js"></script>
+<script>
+{
+const K = window.KIT, T = K.topics, byId = Object.fromEntries(T.map((t) => [t.id, t]));
+const IQ_TOTAL = T.reduce((a, t) => a + t.iq.length, 0);
+const root = document.getElementById('root');
+const SVG = { sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>', check: '<path d="M20 6 9 17l-5-5"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>' };
+const icon = (n, z = 18) => `<svg class="ico" width="${z}" height="${z}" viewBox="0 0 24 24" aria-hidden="true">${SVG[n]}</svg>`;
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const DAY = 86400000;
+let students = [], demo = false, sortKey = 'readiness', sortDir = 1, q = '', filter = 'all', refreshT = null;
+
+/* theme */
+const cur = () => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+function paintTheme() { const b = document.getElementById('themeBtn'); b.innerHTML = icon(cur() === 'dark' ? 'sun' : 'moon', 20); b.setAttribute('aria-label', 'Switch to ' + (cur() === 'dark' ? 'light' : 'dark') + ' theme'); }
+document.getElementById('themeBtn').onclick = () => { const n = cur() === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; lsSet('nek_theme', n); paintTheme(); };
+paintTheme();
+
+async function api(action, opts) {
+  const r = await fetch('/api/admin?action=' + action, Object.assign({ credentials: 'same-origin' }, opts || {}));
+  const ct = r.headers.get('content-type') || '';
+  if (!ct.includes('application/json')) { const e = new Error('no-api'); e.noApi = true; throw e; }
+  const data = await r.json();
+  if (!r.ok) { const e = new Error(data.error || 'Request failed'); e.status = r.status; throw e; }
+  return data;
+}
+
+/* sample data for preview (no backend) */
+function sample() {
+  const first = ['Aarav','Diya','Kabir','Ananya','Rohan','Isha','Vivaan','Meera','Arjun','Sneha','Yash','Riya','Aditya','Pooja','Karan','Nisha','Sahil','Tanvi','Rahul','Kavya','Nikhil','Simran','Harsh','Aditi','Varun','Priya','Manav','Sana','Dev','Ira','Om','Zoya'];
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  return first.map((f, i) => {
+    const pace = rnd(); const skill = 0.35 + rnd() * 0.6;
+    const doneN = Math.round(pace * T.length);
+    const topics = T.map((t, k) => { const att = k < doneN + 2 && rnd() < 0.9; const best = att ? Math.min(100, Math.round((skill * 100 + (rnd() - 0.5) * 40) / 10) * 10) : null; return { id: t.id, done: k < doneN, best: best == null ? null : Math.max(10, best), attempts: att ? 1 + Math.floor(rnd() * 3) : 0, iqReady: k < doneN ? Math.floor(rnd() * (t.iq.length + 1)) : 0 }; });
+    const att = topics.filter((x) => x.best != null);
+    const quizAvg = att.length ? Math.round(att.reduce((a, x) => a + x.best, 0) / att.length) : null;
+    const iqReady = topics.reduce((a, x) => a + x.iqReady, 0);
+    const bestSum = topics.reduce((a, x) => a + (x.best || 0), 0);
+    const readiness = Math.round(100 * (0.35 * doneN / T.length + 0.45 * bestSum / (100 * T.length) + 0.2 * iqReady / IQ_TOTAL));
+    const last = Date.now() - Math.floor(rnd() * rnd() * 12) * DAY - Math.floor(rnd() * 8) * 3600000;
+    return { name: f + ' ' + 'SKPGMRVTDN'[i % 10] + '.', email: f.toLowerCase() + i + '@example.edu', picture: null, createdAt: Date.now() - 20 * DAY, lastActive: doneN ? last : null,
+      summary: doneN || att.length ? { topicsDone: doneN, topicsTotal: T.length, quizAvg, quizAttempted: att.length, mockBest: doneN > 8 ? Math.round(40 + skill * 55) : null, mockTaken: doneN > 8 ? 1 + Math.floor(rnd() * 4) : 0, iqReady, iqTotal: IQ_TOTAL, missed: Math.floor(rnd() * 25), readiness, streak: Math.floor(rnd() * 6), accuracy: quizAvg, topics, updatedAt: last } : null };
+  });
+}
+
+/* derived values */
+const S = (s) => s.summary || {};
+const daysAgo = (ts) => (ts ? Math.floor((Date.now() - ts) / DAY) : null);
+let classAvg = 0;
+function attention(s) {
+  const r = S(s).readiness || 0; const d = daysAgo(s.lastActive);
+  const reasons = [];
+  if (!s.summary || (!S(s).topicsDone && !S(s).quizAttempted)) reasons.push('not started');
+  else if (classAvg >= 10 && r < classAvg / 2) reasons.push('far behind class');
+  if (d != null && d >= 5) reasons.push(`inactive ${d}d`);
+  if (S(s).quizAvg != null && S(s).quizAvg < 50) reasons.push('MCQ avg < 50%');
+  return reasons;
+}
+function ago(ts) {
+  if (!ts) return 'never';
+  const m = Math.floor((Date.now() - ts) / 60000);
+  if (m < 60) return m <= 1 ? 'just now' : m + ' min ago';
+  const h = Math.floor(m / 60); if (h < 24) return h + ' h ago';
+  const d = Math.floor(h / 24); return d === 1 ? 'yesterday' : d + ' days ago';
+}
+const COLS = [
+  ['name', 'Student', (s) => (s.name || s.email).toLowerCase()],
+  ['readiness', 'Readiness', (s) => S(s).readiness ?? -1],
+  ['topics', 'Topics', (s) => S(s).topicsDone ?? -1],
+  ['quiz', 'MCQ avg', (s) => S(s).quizAvg ?? -1],
+  ['mock', 'Mock best', (s) => S(s).mockBest ?? -1],
+  ['iq', 'Interview ready', (s) => S(s).iqReady ?? -1],
+  ['missed', 'Missed Qs', (s) => S(s).missed ?? -1],
+  ['last', 'Last active', (s) => s.lastActive || 0],
+];
+function visible() {
+  const f = q.trim().toLowerCase();
+  let list = students.filter((s) => !f || (s.name + ' ' + s.email).toLowerCase().includes(f));
+  if (filter === 'attention') list = list.filter((s) => attention(s).length);
+  if (filter === 'inactive') list = list.filter((s) => (daysAgo(s.lastActive) ?? 99) >= 3);
+  if (filter === 'notstarted') list = list.filter((s) => !S(s).topicsDone);
+  const col = COLS.find((c) => c[0] === sortKey) || COLS[1];
+  return list.sort((a, b) => { const x = col[2](a), y = col[2](b); return (x > y ? 1 : x < y ? -1 : 0) * sortDir; });
+}
+const bar = (v) => `<div class="bar"><div class="t"><i class="${classAvg >= 10 && v < classAvg / 2 ? 'low' : v < classAvg ? 'mid' : ''}" style="width:${v}%"></i></div><b>${v}%</b></div>`;
+const avatar = (s) => s.picture ? `<img src="${esc(s.picture)}" alt="" referrerpolicy="no-referrer">` : `<span class="av">${esc((s.name || s.email || '?').charAt(0).toUpperCase())}</span>`;
+const heatClass = (b) => (b == null ? '' : b < 50 ? 's1' : b < 70 ? 's2' : b < 85 ? 's3' : 's4');
+
+function render() {
+  classAvg = students.length ? students.reduce((a, s) => a + (S(s).readiness || 0), 0) / students.length : 0;
+  const list = visible();
+  const n = students.length;
+  const active7 = students.filter((s) => s.lastActive && Date.now() - s.lastActive < 7 * DAY).length;
+  const started = students.filter((s) => S(s).topicsDone);
+  const avgR = n ? Math.round(students.reduce((a, s) => a + (S(s).readiness || 0), 0) / n) : 0;
+  const avgT = n ? (students.reduce((a, s) => a + (S(s).topicsDone || 0), 0) / n).toFixed(1) : 0;
+  const need = students.filter((s) => attention(s).length).length;
+  const topicStats = T.map((t) => {
+    const rows = students.map((s) => (S(s).topics || []).find((x) => x.id === t.id)).filter(Boolean);
+    const att = rows.filter((r) => r.best != null);
+    return { t, done: rows.filter((r) => r.done).length, att: att.length, avg: att.length ? Math.round(att.reduce((a, r) => a + r.best, 0) / att.length) : null };
+  });
+  const reteach = topicStats.filter((x) => x.att >= 1).sort((a, b) => a.avg - b.avg).slice(0, 8);
+  const sorted = (k) => (sortKey === k ? (sortDir === 1 ? 'ascending' : 'descending') : 'none');
+  root.innerHTML = `
+  ${demo ? '<div class="banner"><b>Sample data.</b> This preview has no backend, so it shows 32 made-up students. Deploy to Vercel (see README) and this page shows your real students as they sign in.</div>' : ''}
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-end">
+    <div><h1>${need ? `${need} of ${n} students need attention` : n ? `All ${n} students are on track` : 'No students yet'}</h1>
+    <p class="muted" style="margin:0">Node &amp; Express Placement Kit · ${T.length} topics · readiness = 35% topics done + 45% MCQ best scores + 20% interview answers ready (whole course). Bars: green at or above class average, gold below it, coral under half of it.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="refresh">Refresh</button><button class="btn" id="csv">Download CSV</button><button class="btn" id="csvCopy">Copy CSV</button></div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="k">Students signed in</div><div class="v">${n}</div></div>
+    <div class="kpi"><div class="k">Active in last 7 days</div><div class="v">${active7}<small>/${n}</small></div></div>
+    <div class="kpi"><div class="k">Average readiness</div><div class="v">${avgR}<small>%</small></div></div>
+    <div class="kpi"><div class="k">Average topics done</div><div class="v">${avgT}<small>/${T.length}</small></div></div>
+    <div class="kpi ${need ? 'alert' : ''}"><div class="k">Need attention</div><div class="v">${need}</div></div>
+  </div>
+  <div class="card">
+    <div class="controls"><input type="search" id="q" placeholder="Search name or email" aria-label="Search students" value="${esc(q)}">
+      <select id="filter" aria-label="Filter students"><option value="all">All students</option><option value="attention">Need attention</option><option value="inactive">Inactive 3+ days</option><option value="notstarted">Not started</option></select>
+      <span class="note">${list.length} shown</span></div>
+    <div class="scroll"><table class="stack"><thead><tr>${COLS.map(([k, l]) => `<th class="${['name', 'readiness', 'last'].includes(k) ? '' : 'num'}"><button data-sort="${k}" aria-sort="${sorted(k)}">${l}</button></th>`).join('')}<th></th></tr></thead>
+    <tbody>${list.map((s, i) => { const x = S(s); const at = attention(s); return `<tr>
+      <td data-l="Student"><div class="stu">${avatar(s)}<div><b>${esc(s.name || '—')}${at.length ? `<span class="flag" title="${esc(at.join(', '))}">${esc(at[0])}</span>` : ''}</b><span>${esc(s.email)}</span></div></div></td>
+      <td data-l="Readiness">${bar(x.readiness || 0)}</td>
+      <td data-l="Topics" class="num">${x.topicsDone ?? 0}/${T.length}</td>
+      <td data-l="MCQ avg" class="num">${x.quizAvg != null ? x.quizAvg + '%' : '–'}</td>
+      <td data-l="Mock best" class="num">${x.mockBest != null ? x.mockBest + '%' : '–'}</td>
+      <td data-l="Interview" class="num">${x.iqReady ?? 0}/${IQ_TOTAL}</td>
+      <td data-l="Missed" class="num">${x.missed ?? 0}</td>
+      <td data-l="Last active">${esc(ago(s.lastActive))}</td>
+      <td><button class="link" data-open="${esc(s.email)}">Details</button></td></tr>`; }).join('') || `<tr><td colspan="9" class="empty">${n ? 'No student matches.' : 'Share the site link with your students. They appear here after signing in with Google.'}</td></tr>`}</tbody></table></div>
+  </div>
+  <div class="card"><h2>Who has done what</h2><p class="muted" style="margin-top:-6px">Each square is one topic. Colour = best MCQ score, dot = marked done. Same order and filter as the table above.</p>
+    <div class="heat"><table><thead><tr><th></th>${T.map((t) => `<th scope="col" title="${esc(t.n + ' · ' + t.title)}"><div class="vt">${esc(t.title)}</div></th>`).join('')}</tr></thead>
+    <tbody>${list.map((s) => { const m = Object.fromEntries((S(s).topics || []).map((x) => [x.id, x])); return `<tr><th scope="row" title="${esc(s.email)}">${esc(s.name || s.email)}</th>${T.map((t) => { const x = m[t.id]; return `<td><div class="${x ? heatClass(x.best) : ''}${x && x.done ? ' d' : ''}" title="${esc(t.title)}: ${x && x.best != null ? x.best + '%' : 'no MCQ yet'}${x && x.done ? ', done' : ''}"></div></td>`; }).join('')}</tr>`; }).join('')}</tbody></table></div>
+    <div class="legend"><span><i style="background:var(--h0)"></i>Not attempted</span><span><i style="background:var(--h1)"></i>&lt; 50%</span><span><i style="background:var(--h2)"></i>50–69%</span><span><i style="background:var(--h3)"></i>70–84%</span><span><i style="background:var(--h4)"></i>85%+</span><span><i style="background:var(--ink);border-radius:50%;width:8px;height:8px;vertical-align:1px"></i>marked done</span></div>
+  </div>
+  <div class="two">
+    <div class="card"><h2>Reteach these first</h2><p class="muted" style="margin-top:-6px">Topics with the lowest class MCQ average (among students who attempted).</p>
+      ${reteach.length ? `<div class="scroll"><table class="rt"><thead><tr><th>Topic</th><th class="num">Class avg</th><th class="num">Attempted</th></tr></thead><tbody>${reteach.map((x) => `<tr><td>${esc(x.t.title)}<div class="note">Session ${x.t.s}</div></td><td class="num">${x.avg}%</td><td class="num">${x.att}/${n}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">No MCQ attempts yet.</p>'}</div>
+    <div class="card"><h2>Coverage by topic</h2><p class="muted" style="margin-top:-6px">How many students marked each topic done.</p>
+      <div style="max-height:420px;overflow:auto">${topicStats.map((x) => `<div style="display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span style="font-size:14px">${esc(x.t.title)}</span><div class="bar"><div class="t"><i style="width:${n ? Math.round((x.done / n) * 100) : 0}%"></i></div><b style="font-size:13px">${x.done}</b></div></div>`).join('')}</div></div>
+  </div>
+  <p class="note">Scores are reported by each student's browser, so treat this as a progress tracker, not a proctored exam. ${demo ? '' : 'Refreshes every minute.'}</p>`;
+  const qi = document.getElementById('q'); qi.oninput = () => { q = qi.value; render(); const i2 = document.getElementById('q'); i2.focus(); i2.setSelectionRange(i2.value.length, i2.value.length); };
+  const fs = document.getElementById('filter'); fs.value = filter; fs.onchange = () => { filter = fs.value; render(); };
+  root.querySelectorAll('[data-sort]').forEach((b) => (b.onclick = () => { const k = b.dataset.sort; if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = k === 'name' ? 1 : -1; } render(); }));
+  root.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => openStudent(b.dataset.open)));
+  document.getElementById('refresh').onclick = load;
+  document.getElementById('csv').onclick = downloadCsv;
+  document.getElementById('csvCopy').onclick = async (e) => { try { await navigator.clipboard.writeText(csv()); e.target.textContent = 'Copied'; } catch { e.target.textContent = 'Copy blocked'; } setTimeout(() => (e.target.textContent = 'Copy CSV'), 1500); };
+}
+
+function openStudent(email) {
+  const s = students.find((x) => x.email === email); if (!s) return;
+  const x = S(s); const m = Object.fromEntries((x.topics || []).map((t) => [t.id, t]));
+  document.getElementById('dlgTitle').textContent = s.name || s.email;
+  const body = document.getElementById('dlgBody');
+  body.innerHTML = `<p class="muted" style="margin-top:0">${esc(s.email)} · joined ${esc(s.createdAt ? new Date(s.createdAt).toLocaleDateString() : '—')} · last active ${esc(ago(s.lastActive))}</p>
+    <div class="kpis" style="margin:10px 0"><div class="kpi"><div class="k">Readiness</div><div class="v">${x.readiness || 0}<small>%</small></div></div><div class="kpi"><div class="k">Topics</div><div class="v">${x.topicsDone || 0}<small>/${T.length}</small></div></div><div class="kpi"><div class="k">All-time accuracy</div><div class="v">${x.accuracy != null ? x.accuracy + '<small>%</small>' : '–'}</div></div><div class="kpi"><div class="k">Mock tests</div><div class="v">${x.mockTaken || 0}</div></div><div class="kpi"><div class="k">Streak</div><div class="v">${x.streak || 0}<small> d</small></div></div></div>
+    ${attention(s).length ? `<p class="banner">Needs attention: ${esc(attention(s).join(', '))}</p>` : ''}
+    <div class="scroll"><table class="stack"><thead><tr><th>Topic</th><th>Done</th><th class="num">Best MCQ</th><th class="num">Attempts</th><th class="num">Interview ready</th></tr></thead><tbody>${T.map((t) => { const r = m[t.id] || {}; return `<tr><td data-l="Topic">${esc(t.title)}</td><td data-l="Done">${r.done ? icon('check', 16) : '–'}</td><td data-l="Best MCQ" class="num">${r.best != null ? r.best + '%' : '–'}</td><td data-l="Attempts" class="num">${r.attempts || 0}</td><td data-l="Interview" class="num">${r.iqReady || 0}/${t.iq.length}</td></tr>`; }).join('')}</tbody></table></div>
+    ${demo ? '' : `<div style="margin-top:18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn danger" id="del">Delete this student's progress</button><span class="note" id="delNote">They start fresh if they sign in again.</span></div>`}`;
+  const del = document.getElementById('del');
+  if (del) del.onclick = async () => {
+    if (!del.dataset.sure) { del.dataset.sure = '1'; del.textContent = 'Click again to delete permanently'; return; }
+    try { await api('delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }); document.getElementById('dlg').close(); load(); }
+    catch (e) { document.getElementById('delNote').textContent = e.message; }
+  };
+  const d = document.getElementById('dlg'); if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+}
+document.getElementById('dlgClose').onclick = () => document.getElementById('dlg').close();
+
+function csv() {
+  const head = ['name', 'email', 'readiness', 'topics_done', 'mcq_avg', 'mock_best', 'interview_ready', 'missed', 'last_active', 'needs_attention', ...T.map((t) => 'best_' + t.id)];
+  const cell = (v) => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const rows = visible().map((s) => { const x = S(s); const m = Object.fromEntries((x.topics || []).map((t) => [t.id, t])); return [s.name, s.email, x.readiness ?? 0, x.topicsDone ?? 0, x.quizAvg ?? '', x.mockBest ?? '', x.iqReady ?? 0, x.missed ?? 0, s.lastActive ? new Date(s.lastActive).toISOString() : '', attention(s).join('; '), ...T.map((t) => (m[t.id] && m[t.id].best != null ? m[t.id].best : ''))]; });
+  return [head, ...rows].map((r) => r.map(cell).join(',')).join('\n');
+}
+function downloadCsv() {
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv()], { type: 'text/csv' })); a.download = 'node-express-kit-progress-' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); a.remove(); }
+  catch { /* downloads blocked in this frame: use Copy CSV */ }
+}
+
+function signin(msg) {
+  root.innerHTML = `<div class="center"><div><h1>Mentor dashboard</h1><p class="muted">Sign in with a Google account listed in ADMIN_EMAILS.</p>${msg ? `<p class="banner">${esc(msg)}</p>` : ''}<a class="gbtn" href="/api/google?as=admin">Sign in with Google</a></div></div>`;
+}
+async function load() {
+  try {
+    const data = await api('students');
+    students = data.students || []; demo = false;
+    render();
+    clearInterval(refreshT); refreshT = setInterval(async () => { try { students = (await api('students')).students || []; render(); } catch {} }, 60000);
+  } catch (e) {
+    if (e.noApi) { demo = true; students = sample(); render(); return; }
+    if (e.status === 401) {
+      const err = new URLSearchParams(location.search).get('auth_error');
+      return signin(err === 'notadmin' ? 'That Google account is not in ADMIN_EMAILS.' : err ? 'Sign-in failed. Try again.' : '');
+    }
+    root.innerHTML = `<div class="center"><p class="banner">${esc(e.message)}</p></div>`;
+  }
+}
+(async () => {
+  try { const me = await api('me'); document.getElementById('who').innerHTML = esc(me.admin.email) + ' <button class="link" id="lo" style="display:inline-flex;gap:6px;align-items:center">' + icon('logout', 15) + 'Sign out</button>'; document.getElementById('lo').onclick = async () => { await fetch('/api/admin?action=logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); location.href = '/admin'; }; } catch {}
+  load();
+})();
+}
+</script>
+</body>
+</html>
